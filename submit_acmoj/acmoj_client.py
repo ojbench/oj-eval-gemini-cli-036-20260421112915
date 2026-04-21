@@ -91,6 +91,14 @@ class ACMOJClient:
 
         return result
 
+    def submit_code(self, problem_id: int, language: str, code: str) -> Optional[Dict]:
+        data = {"language": language, "code": code}
+        result = self._make_request("POST", f"/problem/{problem_id}/submit", data=data)
+        if result and 'id' in result:
+            self._save_submission_id(result['id'])
+
+        return result
+
     def get_submission_detail(self, submission_id: int) -> Optional[Dict]:
         return self._make_request("GET", f"/submission/{submission_id}")
 
@@ -117,9 +125,10 @@ def main():
     status_parser = subparsers.add_parser("status", help="Check submission status")
     status_parser.add_argument("--submission-id", type=int, required=True, help="Submission ID")
 
-    # Sub-command for aborting submission
-    abort_parser = subparsers.add_parser("abort", help="Abort submission evaluation")
-    abort_parser.add_argument("--submission-id", type=int, required=True, help="Submission ID")
+    # Sub-command for submitting via Git
+    submit_git_parser = subparsers.add_parser("submit-git", help="Submit via Git repository")
+    submit_git_parser.add_argument("--problem-id", type=int, required=True, help="Problem ID")
+    submit_git_parser.add_argument("--git-url", type=str, required=True, help="Git repository URL")
 
     args = parser.parse_args()
 
@@ -142,6 +151,8 @@ def main():
 
         result = client.submit_code(args.problem_id, args.language, code_text)
 
+    elif args.command == "submit-git":
+        result = client.submit_git(args.problem_id, args.git_url)
     elif args.command == "status":
         result = client.get_submission_detail(args.submission_id)
     elif args.command == "abort":
